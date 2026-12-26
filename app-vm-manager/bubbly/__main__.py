@@ -26,14 +26,21 @@ def run_tile(manager, tile_id):
         print(f"No tile called '{tile_id}'. Try: bubbly tiles", file=sys.stderr)
         return 1
     size = shutil.get_terminal_size()
-    vm = manager.start(tiles[tile_id], (size.columns, size.lines))
-    try:
-        console = Console(vm)
-        console.attach()
-        console.disconnect()
-    finally:
-        vm.close()
-    return 0
+    for attempt in range(2):
+        vm = manager.start(tiles[tile_id], (size.columns, size.lines))
+        try:
+            console = Console(vm)
+            result = console.attach()
+            console.disconnect()
+            report = vm.crash_report() if result == "ended" else ""
+            retry = attempt == 0 and result == "ended" and vm.died_before_starting()
+        finally:
+            vm.close()
+        if not retry:
+            break
+    if report:
+        print(report, file=sys.stderr)
+    return 1 if report else 0
 
 
 def show_running(manager):

@@ -153,6 +153,7 @@ class RealVmTests(unittest.TestCase):
         vm, _ = self.start("true")
         vm.process.wait(TIMEOUT)
         self.assertEqual(vm.crash_report(), "")
+        self.assertFalse(vm.died_before_starting())
 
     def test_a_crash_is_reported(self):
         vm, screen = self.start("echo READY; sleep 999")
@@ -160,6 +161,14 @@ class RealVmTests(unittest.TestCase):
         vm.process.kill()
         vm.process.wait()
         self.assertIn("stopped unexpectedly", vm.crash_report())
+        self.assertFalse(vm.died_before_starting())
+
+    def test_an_early_death_is_recognized(self):
+        vm, _ = self.start("echo READY; sleep 999")
+        self.assertFalse(vm.died_before_starting())
+        vm.process.kill()
+        vm.process.wait()
+        self.assertTrue(vm.died_before_starting())
 
     def test_crash_leftovers_are_erased(self):
         vm, screen = self.start("echo READY; sleep 999")

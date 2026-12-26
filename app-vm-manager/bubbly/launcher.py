@@ -41,21 +41,15 @@ class Launcher:
 
     def _open(self, tile):
         self.message = ""
-        if tile.id not in self.open_apps:
-            size = shutil.get_terminal_size()
-            try:
-                vm = self.manager.start(tile, (size.columns, size.lines))
-            except VmError as error:
-                self.message = str(error)
-                return
-            try:
-                self.open_apps[tile.id] = (vm, Console(vm))
-            except OSError as error:
-                vm.close()
-                self.message = f"{tile.name} could not open: {error}"
-                return
+        if tile.id not in self.open_apps and not self._start(tile):
+            return
         vm, console = self.open_apps[tile.id]
         result = console.attach()
+        if result == "ended" and vm.died_before_starting():
+            self._finish(tile.id)  # Saves the crash report.
+            if not self._start(tile):
+                return
+            result = self.open_apps[tile.id][1].attach()
         if result == "tiles":
             self.message = f"{tile.name} is still running."
         elif result == "ended":
@@ -63,6 +57,22 @@ class Launcher:
         else:
             self._close(tile.id)
             self.message = f"{tile.name} closed. Its virtual machine was erased."
+
+    def _start(self, tile):
+        """Start a tile's VM. On failure, explain it on the tile screen."""
+        size = shutil.get_terminal_size()
+        try:
+            vm = self.manager.start(tile, (size.columns, size.lines))
+        except VmError as error:
+            self.message = str(error)
+            return False
+        try:
+            self.open_apps[tile.id] = (vm, Console(vm))
+        except OSError as error:
+            vm.close()
+            self.message = f"{tile.name} could not open: {error}"
+            return False
+        return True
 
     def _close(self, tile_id):
         vm, console = self.open_apps.pop(tile_id)

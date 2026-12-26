@@ -9,6 +9,7 @@ All notable changes to the bubblyVM project are documented here.
 ### Added
 - A bootable image that starts on BIOS and UEFI, runs from memory, and opens to a tile screen
 - App VM Manager: one QEMU virtual machine per app, erased on close
+- If an app's virtual machine dies before the app starts, a new one is tried once and the reason is logged
 - Six tiles: Calculator, Files, NetHack, Notes, Terminal, Web
 - Tests that check each safety promise with real virtual machines
 - A test that starts the finished image, uses it, and shuts it down

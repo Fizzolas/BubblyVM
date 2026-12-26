@@ -5,7 +5,7 @@
 
 ---
 
-## Current Status: Tier 0 done in test VMs, Tier 1 partly done
+## Current Status: Tier 0 complete in test VMs, Tier 1 partly done
 
 The image starts, shows the tiles, and runs each app in its own VM. BubblyVM uses the **Linux kernel**, as
 the architecture always described. The from-scratch kernel in `host/kernel` is paused, so the kernel items
@@ -46,7 +46,7 @@ A box is ticked only when a test has shown it working. "(CI)" means GitHub repea
 - [x] QEMU BIOS boot: output visible on serial and screen
 - [x] QEMU UEFI boot: output visible on serial and screen
 - [x] Every startup step reports ok or FAIL
-- [ ] Panic test: a deliberate crash shows a message, then restarts after 30 seconds
+- [x] Panic test: a deliberate crash shows a message, then restarts after 30 seconds (checked by hand)
 
 ---
 

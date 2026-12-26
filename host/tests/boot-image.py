@@ -112,6 +112,8 @@ def main():
         computer.expect("in its own virtual machine")
         if computer.expect(["Type a sum", "stopped unexpectedly"]):
             sys.exit("Calculator's virtual machine crashed while starting.")
+        if "in its own virtual machine" in computer.before:
+            print("         Note: Calculator's first VM died early. The second one worked.")
         reached("Calculator running in its own VM")
         computer.send("6*7\r")
         computer.expect(r"\b42\b")

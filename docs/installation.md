@@ -67,7 +67,7 @@ then **S**, and remove the stick.
 | `Wired network: no wired network found` | Plug in a network cable and restart |
 | `Not enough free memory` | Close another app |
 | "BubblyVM could not start" | Download the image again and remake the USB stick |
-| "stopped unexpectedly" | Open the app again. If it keeps happening, please report it with the details from `/run/bubbly/last-crash.log` |
+| "stopped unexpectedly" | BubblyVM may already have tried twice. Open the app again. If it keeps happening, please report it with the details from `/run/bubbly/last-crash.log` |
 | You need the logs | Press Ctrl+Alt+F2, then Enter, for a command line. Startup results are in `/run/bubbly-startup.log`. Ctrl+Alt+F1 goes back |
 
 ---

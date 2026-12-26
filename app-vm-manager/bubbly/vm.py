@@ -108,6 +108,8 @@ def qemu_command(tile, vm_id, vm_dir, images, use_kvm, size=(80, 24)):
     if tile.network == "nat":
         args += ["-netdev", "user,id=net", "-device"]
         args += ["virtio-net-pci,netdev=net,romfile="]
+    # Note in qemu.log why the VM turned off, for crash reports.
+    args += ["-trace", "qemu_system_shutdown_request"]
     args += [
         "-sandbox",
         "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny",
@@ -152,6 +154,14 @@ class Vm:
 
     def running(self):
         return self.process.poll() is None
+
+    def died_before_starting(self):
+        """True if the VM ended before the app inside it began.
+
+        Nothing the user did can be lost at that point, so trying again is safe.
+        """
+        started = _read_log(self.directory / "vm/boot.log")
+        return not self.running() and "BubblyVM guest:" not in started
 
     def crash_report(self):
         """What went wrong, or "" if the app ended normally."""

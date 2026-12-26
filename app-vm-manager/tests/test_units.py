@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from bubbly import vm
+from bubbly import launcher, vm
 from bubbly.tiles import TileError, load_tiles, parse_tile
 
 REPO = Path(__file__).resolve().parents[2]
@@ -89,6 +89,51 @@ class MemoryTests(unittest.TestCase):
             ):
                 manager.start(parse_tile(GOOD))
             self.assertEqual(list(manager.vms_dir.iterdir()), [])
+
+
+class RetryTests(unittest.TestCase):
+    """An app's VM that dies before the app starts is replaced once."""
+
+    def open_calculator(self, *endings):
+        """Open a tile whose VMs end as told: "early" or how the user left it."""
+        with tempfile.TemporaryDirectory() as folder:
+            manager = mock.Mock()
+            manager.paths = vm.Paths(Path(folder), REPO / "tile-launcher/tiles", Path(folder))
+            machines, consoles = [], []
+            for ending in endings:
+                early = ending == "early"
+                machine = mock.Mock(tile=mock.Mock())
+                machine.tile.name = "Calculator"
+                machine.died_before_starting.return_value = early
+                machine.crash_report.return_value = "it broke" if early else ""
+                machines.append(machine)
+                consoles.append(mock.Mock())
+                consoles[-1].attach.return_value = "ended" if early else ending
+            manager.start.side_effect = machines
+            screen = launcher.Launcher(manager)
+            with mock.patch.object(launcher, "Console", side_effect=consoles):
+                screen._open(next(t for t in screen.tiles if t.id == "calculator"))
+            log = Path(folder, "last-crash.log")
+            return screen, machines, log.read_text() if log.exists() else ""
+
+    def test_second_try_is_used(self):
+        screen, machines, log = self.open_calculator("early", "tiles")
+        self.assertIs(screen.open_apps["calculator"][0], machines[1])
+        self.assertIn("still running", screen.message)
+        machines[0].close.assert_called_once()
+        self.assertEqual(log, "it broke")
+
+    def test_only_one_second_try(self):
+        screen, machines, _ = self.open_calculator("early", "early")
+        self.assertEqual(screen.open_apps, {})
+        self.assertIn("stopped unexpectedly", screen.message)
+        for machine in machines:
+            machine.close.assert_called_once()
+
+    def test_no_second_try_after_a_normal_end(self):
+        screen, _, log = self.open_calculator("ended")
+        self.assertIn("ended", screen.message)
+        self.assertEqual(log, "")
 
 
 if __name__ == "__main__":

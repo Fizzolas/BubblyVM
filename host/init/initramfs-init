@@ -1,4 +1,5 @@
 #!/bin/busybox sh
+# shellcheck shell=dash
 # First program BubblyVM runs. The whole system is one read-only file that the
 # bootloader already placed in memory. Changes go to a layer kept in memory,
 # so nothing on the computer's own disks is touched.

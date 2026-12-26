@@ -1,4 +1,5 @@
 #!/bin/busybox sh
+# shellcheck shell=dash
 # First program in every app VM. Finds the app's disk and starts from it.
 /bin/busybox --install -s /bin
 mount -t proc proc /proc

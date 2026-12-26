@@ -1,0 +1,11 @@
+{
+  "id": "nethack",
+  "name": "NetHack",
+  "description": "Classic dungeon game",
+  "base-image": "text-apps",
+  "command": "nethack",
+  "color": "red",
+  "memory-mb": 160,
+  "vcpus": 1,
+  "network": "none"
+}

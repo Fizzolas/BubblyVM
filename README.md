@@ -1,84 +1,84 @@
 # BubblyVM
 
-> Tile-based, per-application-VM operating system — every app runs in its own isolated, disposable KVM virtual machine, wrapped in a nostalgic Aero-style glass UI.
+[![Build and test](https://github.com/Fizzolas/BubblyVM/actions/workflows/build.yml/badge.svg)](https://github.com/Fizzolas/BubblyVM/actions/workflows/build.yml)
+
+> An operating system where every app opens in its own throwaway virtual machine.
+
+Pick a tile and a fresh virtual machine (VM) starts just for that app. Close the app and the VM is
+erased, along with anything bad the app picked up.
+
+![The BubblyVM tile screen](docs/images/tile-screen.png)
 
 ---
 
-## What Is BubblyVM?
+## What works today
 
-BubblyVM is a desktop operating system built around one idea: **each application gets its own virtual machine**. When you click a tile to open an app, a fresh VM boots for it. When you close the window, that VM is destroyed — taking any malware, junk files, or registry rot with it.
+This is an early **text-mode** version. It starts from a USB stick or in a test VM, and runs entirely
+from memory, so it does not install anything or change your disks.
 
-The visual design takes inspiration from the "bubbly" era of early Windows Vista/7 — translucent glass borders, glossy icons, Aero Snap/Shake, and smooth animations.
-
----
-
-## How It Works
-
-| Layer | What It Does |
+| Feature | Status |
 |---|---|
-| **Firmware / Bootloader** | UEFI + GRUB2 loads the minimal hypervisor host |
-| **Hypervisor Host** | Stripped-down Alpine Linux (~100 MB) running KVM/QEMU |
-| **Security Node VM** | Hardened VM that mediates all hardware access via SELinux sVirt |
-| **Tile Launcher** | Aero-style desktop — click a tile, spawn a VM |
-| **App VM Manager** | DBus service that provisions, monitors, and destroys app VMs |
-| **Resource Scaler** | Adjusts vCPU and RAM live via virtio-balloon and CPU hot-plug |
-| **Storage Layer** | qcow2 base images + disposable overlays per VM |
+| Starts on older (BIOS) and newer (UEFI) PCs | Works in a test VM. Not yet tried on a real PC |
+| Tile screen with six apps: Calculator, Files, NetHack, Notes, Terminal, Web | Works |
+| Each app in its own VM, erased when closed | Works |
+| Several apps open at once, with switching | Works |
+| No internet unless an app's tile allows it (only Web and Terminal do) | Works |
+| Wired network | Works in a test VM |
+| Saving files after an app closes | **Not yet. Everything is erased** |
+| Wi-Fi, sound, mouse, graphical apps, Windows apps | Not yet |
+| Glass-style desktop, Security Node, installer, GPU passthrough | Not yet |
+
+See [Known Limitations](docs/KNOWN_LIMITATIONS.md) for the full list and the
+[Roadmap](docs/ROADMAP.md) for what comes next.
 
 ---
 
-## Key Features
+## Try it
 
-- **Strong isolation** — malware in one app VM cannot reach others or the host
-- **Instant clean state** — every app launch starts from a fresh image
-- **OS mixing** — run Linux, Windows, and legacy apps side by side
-- **Auto resource scaling** — VMs shrink when idle, freeing memory automatically
-- **Aero UI** — glass effects, Flip 3D, Snap, Shake, animated tiles
-- **Hardware friendly** — viable on modest hardware (i5-4200U, 8 GB RAM)
+1. Open the [latest successful build](https://github.com/Fizzolas/BubblyVM/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), click the top entry, and download **bubblyvm-image** near the bottom. GitHub asks you to sign in first.
+2. Unzip it to get `bubblyvm.iso`.
+3. Follow the [Installation Guide](docs/installation.md) to start it in VirtualBox or from a USB stick.
 
----
+| Key | What it does |
+|---|---|
+| Arrow keys, Enter | Pick and open a tile |
+| Ctrl + ] | Close the app you are in and erase its VM |
+| Ctrl + \ | Go back to the tiles and leave the app running |
+| X | Close the selected app from the tile screen |
+| Q | Shut down or restart |
 
-## Performance at a Glance
-
-| Workload | Bare Metal | BubblyVM (GPU passthrough) | BubblyVM (vGPU) |
-|---|---|---|---|
-| CPU-bound | 100% | 95–98% | 95–98% |
-| Memory bandwidth | 100% | 98% | 98% |
-| GPU game (60 FPS target) | 60 FPS | 55–60 FPS | 40–55 FPS |
-| Disk I/O | 100 MB/s | ~92 MB/s | ~92 MB/s |
-| Idle RAM (host + sec node) | — | ~1 GB | ~1 GB |
+To build it yourself, see [Build Setup](docs/BUILD_SETUP.md).
 
 ---
 
-## Hardware Requirements
+## How it works
 
-- **CPU:** 64-bit with Intel VT-x or AMD-V; modern multi-core recommended
-- **RAM:** 2 GB minimum; 8 GB+ recommended
-- **GPU:** Integrated for basic use; discrete GPU with VFIO support for passthrough
-- **Storage:** 10 GB minimum; 50 GB+ SSD recommended
-- **Network:** Any NIC (virtio-net); Gigabit or Wi-Fi 5 preferred
+| Layer | What it does today |
+|---|---|
+| **Bootloader** | GRUB loads one kernel file and one system file into memory |
+| **Host** | Alpine Linux with KVM/QEMU. Read-only, with changes kept in memory |
+| **App VM Manager** | Starts, tracks and erases one QEMU process per app |
+| **Tile Launcher** | The text tile screen |
+| **App image** | One shared, read-only disk. Each VM writes to its own temporary layer |
+
+The planned graphical design is in [architecture.md](docs/architecture.md).
 
 ---
 
-## Repository Layout
+## Repository layout
 
 ```
 BubblyVM/
-├── docs/               Documentation (architecture, install, security, GPU)
-├── host/               Hypervisor host — kernel config, rootfs, init scripts
-├── security-node/      Hardened Security Node VM — SELinux policy, proxies
-├── tile-launcher/      Aero-style desktop UI — compositor, theme, tile defs
-├── app-vm-manager/     DBus daemon that spawns and destroys app VMs
-├── resource-scaler/    virtio-balloon / CPU hot-plug scaling daemon
-├── storage/            Base image scripts and CLI tools
-├── guest-tools/        Guest agent packages for Linux and Windows VMs
-└── build/              Top-level build scripts and CI (GitHub Actions)
+├── app-vm-manager/     The program that runs app VMs and draws the tile screen, plus its tests
+├── tile-launcher/      Tile definitions (one small JSON file per app)
+├── guest-tools/        What runs inside each app VM
+├── storage/            Builds the shared app disk
+├── host/               Builds the bootable system, plus its start-to-shutdown test
+├── build/              Shared build scripts. Results go to build/out/
+├── docs/               Documentation
+├── resource-scaler/    Planned, empty
+└── security-node/      Planned, empty
 ```
-
----
-
-## Status
-
-This project is in early **design and scaffolding** phase. No bootable image exists yet. Contributions, feedback, and ideas are welcome.
 
 ---
 

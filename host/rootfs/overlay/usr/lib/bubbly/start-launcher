@@ -1,0 +1,13 @@
+#!/bin/sh
+# Shows the tile screen on one terminal. init starts it again if it ends.
+terminal=$1
+if [ "$terminal" = ttyS0 ] && [ "$(cat /sys/class/tty/ttyS0/type 2>/dev/null || echo 0)" = 0 ]; then
+    exec sleep 2147483647 # This computer has no serial port.
+fi
+export TERM="$2" PATH=/usr/bin:/bin:/usr/sbin:/sbin LANG=C.UTF-8
+if [ "$terminal" = ttyS0 ]; then
+    stty cols 80 rows 24
+fi
+# Mention the first startup problem, such as a missing network, under the tiles.
+notice=$(sed -n 's/^\[FAIL\] //p' /run/bubbly-startup.log | head -n 1)
+exec bubbly --power-menu --notice "$notice"

@@ -1,138 +1,65 @@
-# bubblyVM — Build Environment Setup
+# Building BubblyVM
 
-This guide walks you through setting up your machine to build and test bubblyVM. You do not need to be a programmer to follow this — every step is explained.
+You do not have to build it yourself. GitHub builds and tests it after every change, and the
+[Installation Guide](installation.md) shows where to download the result.
 
----
-
-## What You Will Need
-
-| Tool | What It Does |
-|------|--------------|
-| `nasm` | Assembles the low-level CPU startup code |
-| `gcc` (multilib) | Compiles the C kernel code |
-| `ld` (binutils) | Links object files into a kernel binary |
-| `grub-mkrescue` | Packages the kernel into a bootable ISO |
-| `xorriso` | Required by grub-mkrescue to create ISOs |
-| `mtools` | Required by grub-mkrescue for FAT handling |
-| `qemu-system-x86` | Runs bubblyVM in a virtual machine for testing |
-| `ovmf` | UEFI firmware for QEMU (UEFI boot testing) |
+To build it, you need Ubuntu, Debian, or Ubuntu inside Windows (WSL), and about 3 GB of free space.
 
 ---
 
-## Install on Linux or WSL (Windows Subsystem for Linux)
-
-Open a terminal and run:
+## 1. Install the tools
 
 ```bash
 sudo apt update
-sudo apt install -y \
-    nasm \
-    gcc \
-    gcc-multilib \
-    binutils \
-    grub-pc-bin \
-    grub-efi-amd64-bin \
-    xorriso \
-    mtools \
-    qemu-system-x86 \
-    ovmf
+sudo apt install -y git curl cpio e2fsprogs grub-common grub-efi-amd64-bin grub-pc-bin kmod \
+    mtools ovmf python3-pexpect qemu-system-x86 qemu-utils shellcheck squashfs-tools xorriso
 ```
 
-If you are on **Windows with WSL**, this is the recommended approach. Install WSL first:
-1. Open PowerShell as Administrator
-2. Run: `wsl --install`
-3. Restart your PC
-4. Open the Ubuntu app and run the apt commands above
+On Windows, install WSL first: open PowerShell as Administrator, run `wsl --install`, and restart.
 
----
-
-## Install on Fedora / RHEL
+## 2. Build
 
 ```bash
-sudo dnf install -y \
-    nasm gcc binutils \
-    grub2-tools grub2-efi-x64-modules \
-    xorriso mtools \
-    qemu-system-x86 edk2-ovmf
+git clone https://github.com/Fizzolas/BubblyVM.git
+cd BubblyVM
+sudo build/build-all.sh
 ```
 
----
+The result is `build/out/bubblyvm.iso`. The build downloads Alpine Linux and checks it before using it.
+`sudo` is needed to set file owners inside the image. Everything is written inside this folder.
 
-## Install on Arch Linux
+## 3. Run it in a window
 
 ```bash
-sudo pacman -S nasm gcc binutils grub xorriso mtools qemu ovmf
+build/scripts/run-image.sh
+```
+
+## 4. Test it
+
+```bash
+cd app-vm-manager
+/usr/bin/python3 -m unittest discover -s tests   # checks each safety promise with real VMs
+cd ..
+host/tests/boot-image.py                         # starts the image and uses it, older PC style
+host/tests/boot-image.py --uefi                  # the same, newer PC style
+```
+
+You can also run the tile screen straight from the source, without starting the whole system:
+
+```bash
+cd app-vm-manager
+/usr/bin/python3 -m bubbly
 ```
 
 ---
 
-## Building the Kernel
+## If the build fails
 
-1. Clone or download the bubblyVM repository
-2. Open a terminal in the repo folder
-3. Navigate to the kernel source:
-   ```bash
-   cd host/kernel
-   ```
-4. Build the kernel binary:
-   ```bash
-   make
-   ```
-5. Build a bootable ISO:
-   ```bash
-   make iso
-   ```
-6. Launch in QEMU (BIOS mode):
-   ```bash
-   make qemu
-   ```
-7. Launch in QEMU (UEFI mode):
-   ```bash
-   make qemu-efi
-   ```
+| Message | Fix |
+|---|---|
+| `'...' is missing` | Run step 1 again |
+| `Run this with sudo` | Put `sudo` in front of the command |
+| `does not match its expected checksum` | The download was damaged. Delete `build/work` and try again |
+| `UEFI firmware not found` | `sudo apt install ovmf` |
 
----
-
-## What You Should See
-
-When the build succeeds and QEMU launches, you should see:
-
-```
-bubblyVM v0.0.1-tier0
-======================
-[BOOT] Serial console: OK
-[BOOT] VGA console:    OK
-[BOOT] Multiboot2 info @ 0x...
-[MEM]  Memory map (N entries):
-  [0] Base=0x0 Len=0x9fc00 Type=Usable RAM
-  ...
-[BOOT] Tier 0 boot complete. Halting.
-```
-
-This output appearing means Tier 0 is working correctly.
-
----
-
-## Troubleshooting Build Errors
-
-**`nasm: command not found`** — Run `sudo apt install nasm`
-
-**`grub-mkrescue: command not found`** — Run `sudo apt install grub-pc-bin xorriso mtools`
-
-**`qemu-system-x86_64: command not found`** — Run `sudo apt install qemu-system-x86`
-
-**Linker error: `cannot find -lgcc`** — Run `sudo apt install gcc-multilib`
-
-**OVMF not found (UEFI script)** — Run `sudo apt install ovmf`, then retry `make qemu-efi`
-
-**QEMU shows blank screen** — The VGA output may not show. Check the terminal window where you ran the script — serial output appears there.
-
----
-
-## Cross-Compiler (Optional, Advanced)
-
-For the cleanest builds, use a dedicated x86_64-elf cross-compiler instead of system gcc. This avoids some host-system interference. Instructions for building it are in `docs/cross-compiler.md` (coming in Tier 1).
-
----
-
-*Questions? Open an issue on the [BubblyVM GitHub repo](https://github.com/Fizzolas/BubblyVM).*
+Alpine's version is set in one place, `build/config.sh`.

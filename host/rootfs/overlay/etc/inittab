@@ -1,0 +1,6 @@
+::sysinit:/usr/lib/bubbly/start-system
+tty1::respawn:/usr/lib/bubbly/start-launcher tty1 linux
+ttyS0::respawn:/usr/lib/bubbly/start-launcher ttyS0 xterm
+tty2::askfirst:/bin/sh -l
+::ctrlaltdel:/sbin/reboot
+::shutdown:/usr/lib/bubbly/stop-system

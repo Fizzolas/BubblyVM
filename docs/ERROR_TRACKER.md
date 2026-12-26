@@ -1,7 +1,7 @@
 # bubblyVM — Error Tracker
 
 > Maintained by: AI Project Manager  
-> Updated: 2026-03-24  
+> Updated: 2026-12-26  
 > Format: One row per discovered issue. Never delete rows — mark resolved issues with ✅ in Fix Status.
 
 ---
@@ -10,13 +10,25 @@
 
 | # | Timestamp | Section | File / Function | Error Type | Symptoms | Logs / Evidence | Suspected Cause | Fix Attempted | Fix Status | Verification Test |
 |---|-----------|---------|-----------------|------------|----------|-----------------|-----------------|---------------|------------|-------------------|
-| — | — | — | — | — | No issues logged yet | — | — | — | — | — |
+| 1 | 2026-12-26 | Kernel (paused): Build | `host/kernel/Makefile` | `BOOT` | `make` fails: `stdint.h` not found | `make` in `host/kernel` | `-nostdinc` hides the compiler's own headers | None. The kernel is paused | ⏸ Paused | `make` completes |
+| 2 | 2026-12-26 | Kernel (paused): Build | `host/kernel/Makefile` | `BOOT` | Only 3 files are compiled, as 32-bit, so most of the kernel is never included | Read the code | File list and flags never updated for 64-bit; include paths and linker script do not match | None. The kernel is paused | ⏸ Paused | `make` completes and links every file |
+| 3 | 2026-12-26 | Kernel (paused): Build | `host/kernel/arch/x86_64/idt_stubs.asm` | `BOOT` | `~0xFULL` is not valid NASM | Read the code | C number suffix used in assembly | None. The kernel is paused | ⏸ Paused | File assembles |
+| 4 | 2026-12-26 | Kernel (paused): Boot | `host/kernel/arch/x86_64/boot/boot32.asm` | `BOOT` | `enter_long_mode` is never called | Read the code | Startup steps not joined up | None. The kernel is paused | ⏸ Paused | 64-bit message appears on serial |
+| 5 | 2026-12-26 | Kernel (paused): Boot | `host/kernel/arch/x86_64/boot/` | `BOOT` | Clearing memory runs 4x too far and wipes the saved boot information | Read the code | Byte count used with a 4-byte store | None. The kernel is paused | ⏸ Paused | Memory map prints correctly |
+| 6 | 2026-12-26 | Kernel (paused): Memory | `host/kernel/arch/x86_64/pmm.c` | `KERNEL` | The page map can be placed on top of the kernel | Read the code | Uses the start of the largest memory region without checking | None. The kernel is paused | ⏸ Paused | Kernel survives allocating every page |
+| 7 | 2026-12-26 | Kernel (paused): Memory | `host/kernel/mm/kmalloc.c` | `KERNEL` | Memory is lost when a block is not split | Read the code | Leftover size is not recorded | None. The kernel is paused | ⏸ Paused | Repeated allocate and free returns to the starting size |
+| 8 | 2026-12-26 | Kernel (paused): Memory | `host/kernel/arch/x86_64/boot/` | `KERNEL` | A null pointer does not crash cleanly | Read the code | Page 0 is mapped | None. The kernel is paused | ⏸ Paused | Deliberate null read shows a panic message |
+| 9 | 2026-12-26 | Kernel (paused): Tasks | `host/kernel/arch/x86_64/sched.asm`, `sched.c` | `KERNEL` | Task switching damages the stack; new tasks run with interrupts off; `sched_tick` is never called | Read the code | Never run | None. The kernel is paused | ⏸ Paused | Two tasks print in turn |
+| 10 | 2026-12-26 | Kernel (paused): Interrupts | `host/kernel/arch/x86_64/idt_stubs.asm` | `KERNEL` | Returning from an interrupt restores the wrong stack | Read the code | `rdi` is overwritten by the handler | None. The kernel is paused | ⏸ Paused | 1000 timer ticks without a crash |
 
 ---
 
 ## Resolved Issues
 
-*Resolved issues will be moved here with ✅ Fix Status and the verification method noted.*
+| # | Date | Section | Symptoms | Cause | Fix Status | Verified by |
+|---|------|---------|----------|-------|------------|-------------|
+| 11 | 2026-12-26 | App VMs | Apps with network access got no address | The `af_packet` driver was missing from the VM starter | ✅ Fixed | `test_network_only_when_the_tile_allows_it` |
+| 12 | 2026-12-26 | Host | Startup messages were missing from the serial port | They were only sent to the main display | ✅ Fixed | `host/tests/boot-image.py` |
 
 ---
 

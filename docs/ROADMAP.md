@@ -5,9 +5,23 @@
 
 ---
 
-## Current Status: Pre-Tier 0 — Foundation Setup
+## Current Status: Tier 0 done in test VMs, Tier 1 partly done
 
-Project scaffolding, specification documents, and error tracking are being established. No bootable kernel exists yet.
+The image starts, shows the tiles, and runs each app in its own VM. BubblyVM uses the **Linux kernel**, as
+the architecture always described. The from-scratch kernel in `host/kernel` is paused, so the kernel items
+below are met by Linux instead of by our own code.
+
+A box is ticked only when a test has shown it working. "(CI)" means GitHub repeats that test on every change.
+
+### Next steps, in order
+
+1. **Keep folder.** A safe place for files you choose to save, since every app is erased on close. This comes first because without it BubblyVM cannot be used for real work. Done when: a note saved to Keep is still there after a restart, and an app that was not given Keep cannot see it.
+2. **Real PC test.** Start from USB on at least one laptop and one desktop. Done when: the tiles appear, the keyboard works, and an app opens with KVM.
+3. **One graphical app.** A real web browser in its own VM, filling the screen, with mouse. Done when: a normal website can be read and clicked through, and closing the browser erases its VM.
+4. **Windows and tiles.** Several graphical apps side by side in the first glass-style desktop.
+5. **Wi-Fi and sound.**
+6. **Installer and updates.**
+7. **Windows apps, then graphics card passthrough.** Last, because they are the hardest and depend most on the PC.
 
 ---
 
@@ -16,31 +30,23 @@ Project scaffolding, specification documents, and error tracking are being estab
 **Definition of Done:** System boots in QEMU, kernel initializes, prints to serial/framebuffer console. No userland required.
 
 ### Boot Domain
-- [ ] Choose and configure bootloader (GRUB2 recommended for UEFI/BIOS compat)
-- [ ] Define boot partition layout (EFI System Partition + kernel partition)
-- [ ] Write or adapt kernel entry point for x86_64 long mode
-- [ ] Establish serial output (COM1) for early debug logging
-- [ ] Establish framebuffer output (VESA/UEFI GOP) as fallback display
-- [ ] Kernel prints version string and halts cleanly
-- [ ] Boot confirmed in QEMU (BIOS mode)
-- [ ] Boot confirmed in QEMU (UEFI mode via OVMF)
+- [x] Choose and configure bootloader: GRUB2, for BIOS and UEFI
+- [x] Boot layout: one ISO that works from a disc or USB stick
+- [x] Kernel entry for x86_64 long mode (Linux)
+- [x] Serial output (COM1)
+- [x] Screen output in BIOS and UEFI modes
+- [x] Version shown at startup, clean shutdown (CI)
+- [x] Boot confirmed in QEMU, BIOS mode (CI)
+- [x] Boot confirmed in QEMU, UEFI mode via OVMF (CI)
 
 ### Kernel Baseline
-- [ ] x86_64 long mode entry established
-- [ ] GDT and IDT initialized
-- [ ] Basic interrupt handling (at minimum: divide-by-zero, page fault, general protection)
-- [ ] Physical memory map parsed from firmware (e820 or UEFI memory map)
-- [ ] Page allocator (buddy allocator or bitmap) functional
-- [ ] Kernel heap (slab or kmalloc equivalent) functional
-- [ ] Kernel stack established with guard page
-- [ ] Timer interrupt firing (PIT or APIC timer)
-- [ ] Panic handler: prints message, halts, does not silently reboot
+- [x] Provided by Linux: long mode, GDT/IDT, interrupts, memory map, allocators, guard pages, timers, panic handling
 
-### Validation Criteria (Tier 0 Complete)
-- [ ] QEMU BIOS boot: kernel console output visible on serial
-- [ ] QEMU UEFI boot: kernel console output visible on framebuffer
-- [ ] Panic test: deliberate null deref produces clean panic message, not hang
-- [ ] No silent failures: all early init steps log success or failure
+### Validation Criteria
+- [x] QEMU BIOS boot: output visible on serial and screen
+- [x] QEMU UEFI boot: output visible on serial and screen
+- [x] Every startup step reports ok or FAIL
+- [ ] Panic test: a deliberate crash shows a message, then restarts after 30 seconds
 
 ---
 
@@ -48,50 +54,42 @@ Project scaffolding, specification documents, and error tracking are being estab
 
 **Definition of Done:** User can boot to a shell, run commands, read/write files, and access basic networking.
 
+### One VM per app (BubblyVM's main feature)
+- [x] Tile screen lists apps and opens them (CI)
+- [x] Each app runs in its own VM (CI)
+- [x] Every launch starts clean (CI)
+- [x] Apps cannot see each other's files (CI)
+- [x] No network unless the tile allows it (CI)
+- [x] Leave an app running, open another, and come back (CI)
+- [x] Leftovers from a crash are erased (CI)
+- [x] A clear message when memory runs out or an app's VM crashes (CI)
+- [ ] Apps keep running if the tile screen itself crashes
+
 ### Userland
-- [ ] Init process (PID 1) starts after kernel
-- [ ] Shell (busybox ash or custom) launches from init
-- [ ] Core utilities: ls, cat, cp, mv, rm, mkdir, rmdir, echo, pwd, cd, ps, kill, mount, umount
-- [ ] Environment variables functional (PATH, HOME)
-- [ ] Shell history (up arrow recalls previous command)
-- [ ] Tab completion (at minimum: file path completion)
-- [ ] Help / usage text for all builtins
+- [x] Init process, shell and core utilities (BusyBox)
+- [x] Terminal tile with history and Tab completion
+- [ ] Settings, such as keyboard layout and time zone
 
 ### Storage
-- [ ] Block device layer: read/write sectors to SATA or virtio-blk device
-- [ ] GPT partition table reader
-- [ ] Filesystem: ext4 read/write OR custom FS with equivalent feature set
-- [ ] Mount root filesystem from disk
-- [ ] /tmp as tmpfs or ramdisk
+- [x] System runs from memory without touching the PC's disks
+- [ ] Keep folder for saved files (next step 1)
 - [ ] Persistent writes survive reboot
 
-### Process / Task Management
-- [ ] Fork / exec model functional
-- [ ] Processes get unique PIDs
-- [ ] ps command lists running processes
-- [ ] kill command terminates processes by PID
-- [ ] Zombie reaping by init
-- [ ] Signals: SIGKILL, SIGTERM, SIGINT delivered correctly
-
-### Networking (Basic)
-- [ ] Ethernet NIC detected (virtio-net in QEMU)
-- [ ] DHCP client obtains IP address
-- [ ] DNS resolver functional (resolv.conf equivalent)
-- [ ] ping equivalent confirms connectivity
-- [ ] Basic socket API (TCP/UDP)
+### Networking
+- [x] Wired card detected and address obtained by DHCP (CI)
+- [x] A tile with network access can open a secure website (CI)
+- [ ] Tested on a real network card
+- [ ] Wi-Fi
 
 ### Logging
-- [ ] Kernel log buffer accessible (dmesg equivalent)
-- [ ] Service/init logs written to /var/log or equivalent
-- [ ] Boot log preserved across reboots
+- [x] Kernel log (`dmesg`) and startup log (`/run/bubbly-startup.log`)
+- [ ] Logs kept across restarts
 
 ### Validation Criteria (Tier 1 Complete)
-- [ ] Boot to shell in <20 seconds on QEMU 2vCPU / 2GB RAM
-- [ ] Create file, write to it, reboot, read it back — content preserved
-- [ ] Ping 8.8.8.8 from shell succeeds
-- [ ] ps shows kernel threads and userspace shell
-- [ ] Launch background process, kill it by PID, confirm gone
-- [ ] No kernel panic or hang during 1-hour idle test
+- [x] Boot to the tile screen in under 20 seconds in QEMU with 2 processors and 2 GB of memory (19 seconds without KVM, December 2026)
+- [ ] Create a file, restart, read it back
+- [ ] No crash or hang during a 1-hour idle test
+- [ ] Starts on a real PC
 
 ---
 
@@ -157,13 +155,14 @@ Project scaffolding, specification documents, and error tracking are being estab
 | Milestone | Target Tier | Status |
 |-----------|-------------|--------|
 | Repo scaffolding and spec docs | Pre-Tier 0 | ✅ Complete |
-| Bootloader configured and tested in QEMU | Tier 0 | 🔲 Not started |
-| Kernel boots to console | Tier 0 | 🔲 Not started |
-| Shell accessible, basic utilities work | Tier 1 | 🔲 Not started |
+| Bootloader configured and tested in QEMU | Tier 0 | ✅ Complete |
+| Kernel boots to console | Tier 0 | ✅ Complete (Linux kernel) |
+| Shell accessible, basic utilities work | Tier 1 | ✅ Complete |
+| Each app runs in its own disposable VM | Tier 1 | ✅ Complete (text apps) |
 | Persistent storage read/write | Tier 1 | 🔲 Not started |
-| Basic networking functional | Tier 1 | 🔲 Not started |
+| Basic networking functional | Tier 1 | 🟡 Wired works in QEMU, untested on real PCs |
 | Graphical environment boots | Tier 2 | 🔲 Not started |
-| Tile launcher functional | Tier 2 | 🔲 Not started |
+| Tile launcher functional | Tier 2 | 🟡 Text version works, graphical not started |
 | Full settings app | Tier 3 | 🔲 Not started |
 | Installer complete | Tier 3 | 🔲 Not started |
 | Recovery environment | Tier 3 | 🔲 Not started |

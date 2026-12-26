@@ -1,6 +1,31 @@
 # Security Model
 
-This document explains how BubblyVM isolates applications from each other and from the host, and how the Security Node VM enforces that isolation.
+This document explains how BubblyVM keeps apps away from each other and from the host.
+
+## What protects you today
+
+| Protection | Checked by an automatic test |
+|---|---|
+| Each app has its own virtual machine | Yes |
+| Every launch starts clean, and the shared app disk never changes | Yes |
+| One app cannot see another app's files | Yes |
+| No network card unless the tile allows it | Yes |
+| Each VM runs as its own user ID on the host, with its own private folder | Yes |
+| The app is not an administrator inside its VM | Yes |
+| Leftovers from a crash are erased | Yes |
+| QEMU's sandbox blocks it from starting programs or gaining privileges | Only that it is switched on |
+
+## What does not protect you yet
+
+- There is **no Security Node, SELinux, input broker, credential vault, or signed update**. Those sections below are plans.
+- An app with network access can also reach other devices on your home network.
+- An app fills the whole screen, so a bad one could draw a fake tile screen. Press Ctrl+] to be sure you are back at the real one.
+- The image is not signed, so Secure Boot cannot check it.
+- Nobody outside the project has reviewed the security. Do not rely on it for dangerous files yet.
+
+---
+
+Everything below describes the **planned** design.
 
 ---
 

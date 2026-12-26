@@ -1,0 +1,11 @@
+{
+  "id": "files",
+  "name": "Files",
+  "description": "File manager",
+  "base-image": "text-apps",
+  "command": "mc",
+  "color": "cyan",
+  "memory-mb": 160,
+  "vcpus": 1,
+  "network": "none"
+}

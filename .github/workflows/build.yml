@@ -1,0 +1,62 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cpio e2fsprogs grub-common grub-efi-amd64-bin grub-pc-bin kmod mtools ovmf \
+            python3-pexpect qemu-system-x86 qemu-utils shellcheck squashfs-tools xorriso
+
+      - name: Allow KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo "No KVM here, tests will be slow"; fi
+
+      - name: Check scripts for mistakes
+        run: |
+          shellcheck -x -S warning build/*.sh build/scripts/run-image.sh host/build-image.sh \
+            storage/tools/*.sh host/init/initramfs-init host/rootfs/overlay/usr/lib/bubbly/* \
+            host/rootfs/overlay/usr/bin/bubbly guest-tools/linux/initramfs-init \
+            guest-tools/linux/bubbly-guest-init guest-tools/linux/bubbly-calculator
+
+      - name: Build the image
+        run: sudo build/build-all.sh
+
+      - name: Test the app VMs
+        working-directory: app-vm-manager
+        env:
+          BUBBLY_TEST_INTERNET: 1
+        run: |
+          /usr/bin/python3 -m unittest discover -v -s tests
+          sudo /usr/bin/python3 -m unittest -v tests/test_real_vms.py
+
+      - name: Start the image like an older PC (BIOS)
+        run: /usr/bin/python3 host/tests/boot-image.py --screenshot build/out/screen-bios.png
+
+      - name: Start the image like a newer PC (UEFI)
+        run: /usr/bin/python3 host/tests/boot-image.py --uefi --screenshot build/out/screen-uefi.png
+
+      - name: Keep the image for download
+        uses: actions/upload-artifact@v7
+        with:
+          name: bubblyvm-image
+          path: |
+            build/out/bubblyvm.iso
+            build/out/screen-*.png
+          if-no-files-found: error
+          retention-days: 90

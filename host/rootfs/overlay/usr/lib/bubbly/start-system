@@ -1,0 +1,68 @@
+#!/bin/sh
+# Prepares the host after boot. Each step reports ok or FAIL.
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+
+step() {
+    label=$1
+    shift
+    if "$@" > /run/bubbly-step.log 2>&1; then
+        echo "[ ok ] $label"
+    else
+        echo "[FAIL] $label: $(tail -n 1 /run/bubbly-step.log)"
+    fi
+}
+
+mount_basics() {
+    mkdir -p /dev/pts /dev/shm &&
+        mount -t devpts -o mode=620,gid=5 devpts /dev/pts &&
+        mount -t tmpfs -o mode=1777,nosuid,nodev shm /dev/shm
+}
+
+load_drivers() {
+    # Every device announces an ID; modprobe finds the matching driver.
+    find /sys/devices -name modalias -exec cat {} + | sort -u |
+        xargs -r -n 40 modprobe -qa
+    return 0
+}
+
+prepare_kvm() {
+    if grep -qw vmx /proc/cpuinfo; then
+        modprobe kvm_intel
+    elif grep -qw svm /proc/cpuinfo; then
+        modprobe kvm_amd
+    else
+        echo "this CPU or VM has no virtualization, so apps will be slow"
+        return 1
+    fi || return 1
+    chown root:kvm /dev/kvm && chmod 660 /dev/kvm
+}
+
+start_network() {
+    ip link set lo up
+    found=1
+    for card in /sys/class/net/e*; do
+        [ -e "$card" ] || continue
+        name=${card##*/}
+        ip link set "$name" up
+        udhcpc -i "$name" -b -t 3 -T 1 -S > /dev/null 2>&1 && found=0
+    done
+    [ "$found" = 0 ] || echo "no wired network found"
+    return "$found"
+}
+
+start_everything() {
+    echo
+    echo "Starting BubblyVM $(cat /etc/bubbly/version)"
+    step "Basic system folders" mount_basics
+    step "Device drivers" load_drivers
+    step "Virtualization (KVM)" prepare_kvm
+    step "Wired network" start_network
+    bubbly doctor
+}
+
+mount -t tmpfs -o mode=755,nosuid,nodev run /run
+hostname bubblyvm
+# Keep kernel messages from drawing over the tiles. 'dmesg' still shows them.
+dmesg -n 1
+# Show progress on the display and the serial port, and keep a copy.
+start_everything 2>&1 | tee /run/bubbly-startup.log /dev/ttyS0 2> /dev/null

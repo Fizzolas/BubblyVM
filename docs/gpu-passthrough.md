@@ -1,6 +1,8 @@
 # GPU & Graphics Handling
 
-This document explains how BubblyVM handles graphics — from basic integrated GPU rendering all the way to full discrete GPU passthrough for near-native gaming performance.
+> **Planned, not built.** BubblyVM is text-only today. The performance figures here are estimates.
+
+This document explains how BubblyVM is meant to handle graphics, from basic integrated GPUs to giving an app VM a whole graphics card.
 
 ---
 
@@ -187,4 +189,3 @@ echo "0000:01:00.0" > /sys/bus/pci/drivers/vfio-pci/bind
 - [Architecture Overview](architecture.md)
 - [Hardware Requirements](hardware-requirements.md)
 - [Security Model](security-model.md)
-- [Performance](performance.md)

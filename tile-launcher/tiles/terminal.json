@@ -1,0 +1,11 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "description": "Linux command line",
+  "base-image": "text-apps",
+  "command": "ash -l",
+  "color": "yellow",
+  "memory-mb": 192,
+  "vcpus": 1,
+  "network": "nat"
+}

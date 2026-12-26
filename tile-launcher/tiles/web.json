@@ -1,0 +1,11 @@
+{
+  "id": "web",
+  "name": "Web",
+  "description": "Text web browser",
+  "base-image": "text-apps",
+  "command": "w3m /usr/share/bubbly/start.html",
+  "color": "green",
+  "memory-mb": 256,
+  "vcpus": 1,
+  "network": "nat"
+}

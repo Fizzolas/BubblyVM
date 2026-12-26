@@ -1,0 +1,8 @@
+# Build output
+/build/out/
+/build/work/
+/build/obj/
+/build/iso/
+/build/*.elf
+/build/*.iso
+__pycache__/

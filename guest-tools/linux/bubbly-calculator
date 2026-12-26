@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "Type a sum such as 12.5 * 4 and press Enter. Type quit to close."
+echo
+exec bc -q -l

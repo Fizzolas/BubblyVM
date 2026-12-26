@@ -1,0 +1,27 @@
+#!/bin/busybox sh
+# shellcheck shell=dash
+# First program BubblyVM runs. The whole system is one read-only file that the
+# bootloader already placed in memory. Changes go to a layer kept in memory,
+# so nothing on the computer's own disks is touched.
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev
+
+stop() {
+    echo "BubblyVM could not start: $1" > /dev/console
+    echo "Restart the computer to try again. Opening a repair shell." > /dev/console
+    exec setsid cttyhack sh
+}
+
+modprobe -a loop squashfs overlay || stop "a required driver is missing"
+mkdir -p /system /changes /new
+mount -t squashfs -o loop,ro /bubblyvm.squashfs /system || stop "the system file is damaged"
+mount -t tmpfs -o size=75%,mode=755 changes /changes
+mkdir /changes/files /changes/work
+mount -t overlay -o lowerdir=/system,upperdir=/changes/files,workdir=/changes/work \
+    overlay /new || stop "the system layers could not be joined"
+mount --move /dev /new/dev
+mount --move /sys /new/sys
+mount --move /proc /new/proc
+exec switch_root /new /sbin/init

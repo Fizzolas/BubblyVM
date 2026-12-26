@@ -1,6 +1,9 @@
 # Hardware Requirements
 
-This document covers the minimum and recommended hardware to run BubblyVM, along with notes on what each component affects.
+**For today's text-mode version you need:** a 64-bit Intel or AMD PC, 2 GB of memory, and a USB stick or a
+test VM. No disk space is used. Turn on virtualization (VT-x or AMD-V) in the firmware settings so apps open quickly.
+
+The rest of this page covers the **planned** graphical version. Its numbers are estimates, not measurements.
 
 ---
 
@@ -110,7 +113,7 @@ All VMs share the host's network connection through **virtio-net** virtual netwo
 
 ---
 
-## Example: Tested Reference System
+## Example: Target System (not tested yet)
 
 > **Intel Core i5-4200U · 8 GB RAM · Intel HD Graphics 4400 (integrated) · 120 GB SSD**
 

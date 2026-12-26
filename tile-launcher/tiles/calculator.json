@@ -1,0 +1,11 @@
+{
+  "id": "calculator",
+  "name": "Calculator",
+  "description": "Add, divide and more",
+  "base-image": "text-apps",
+  "command": "bubbly-calculator",
+  "color": "magenta",
+  "memory-mb": 160,
+  "vcpus": 1,
+  "network": "none"
+}

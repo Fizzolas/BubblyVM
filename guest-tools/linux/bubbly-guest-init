@@ -1,0 +1,33 @@
+#!/bin/sh
+# Runs one app, then turns the virtual machine off. Settings arrive from the
+# host on the kernel command line as bubbly.NAME=VALUE.
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+setting() {
+    tr ' ' '\n' < /proc/cmdline | sed -n "s/^bubbly\.$1=//p"
+}
+
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o mode=1777,size=50% tmpfs /tmp
+hostname "$(setting app)"
+ip link set lo up
+
+if [ "$(setting net)" = nat ]; then
+    ip link set eth0 up
+    udhcpc -i eth0 -q -n -t 5 -T 1 > /dev/ttyS0 2>&1
+fi
+
+command=$(setting cmd | base64 -d)
+screen=/dev/hvc0
+stty -F "$screen" sane cols "$(setting cols)" rows "$(setting rows)"
+chown app "$screen"
+echo "BubblyVM guest: starting $(setting app)" > /dev/ttyS0
+
+# The app runs as an ordinary user with the VM's screen as its terminal.
+printf '\033[2J\033[H' > "$screen"
+setsid -c su -l app -s /bin/sh -c "export TERM=xterm; $command" \
+    < "$screen" > "$screen" 2>&1
+
+echo "BubblyVM guest: app ended with code $?" > /dev/ttyS0
+poweroff -f

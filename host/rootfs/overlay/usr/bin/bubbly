@@ -1,0 +1,2 @@
+#!/bin/sh
+PYTHONPATH=/usr/lib/bubbly PYTHONDONTWRITEBYTECODE=1 exec python3 -m bubbly "$@"

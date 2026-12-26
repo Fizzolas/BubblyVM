@@ -1,6 +1,42 @@
 # BubblyVM Architecture
 
-This document describes the full layered architecture of BubblyVM — how each component fits together from firmware all the way up to the desktop UI.
+This document describes the full design of BubblyVM, from firmware up to the desktop. Most of it is a plan.
+
+## Built today and planned
+
+| Part | Today | Planned |
+|---|---|---|
+| Kernel | Linux with KVM (Alpine's `linux-lts`) | The same |
+| Host | Alpine, read-only, runs from memory, BusyBox init | Installed on disk, signed |
+| VM control | `app-vm-manager` starts QEMU directly | A background service, so apps outlive the tile screen |
+| Isolation | Separate VM, separate user ID, QEMU sandbox, no network by default | SELinux labels and a Security Node VM as well |
+| Memory | VMs hand unused memory back automatically (virtio-balloon) | Resource Scaler that also adjusts processors |
+| Screen | Text tiles. One app fills the screen at a time | Glass-style desktop with windows |
+| Apps | Six Linux text apps | Graphical Linux apps, then Windows apps |
+
+**Why Linux and not a new kernel?** Running one VM per app needs KVM, and KVM is part of Linux. The
+from-scratch kernel in `host/kernel` is paused and is not used.
+
+**Why no libvirt, DBus or OpenRC yet?** Nothing in the current version needs them, and leaving them out
+keeps the trusted part of the system small. They can be added when a feature calls for them.
+
+### What happens when you pick a tile today
+
+```
+Pick a tile
+    → read and check /etc/bubbly/tiles/NAME.json
+    → check that enough memory is free
+    → create an empty temporary disk layer on top of the shared, read-only app disk
+    → start QEMU as a user ID that only this VM uses
+    → the VM starts Linux, runs the app as an ordinary user, and shows it on your screen
+    → close the app: stop QEMU, delete the temporary layer
+```
+
+If the power fails or something crashes, leftover layers are deleted the next time an app opens.
+
+---
+
+Everything below describes the **planned** design.
 
 ---
 
@@ -98,7 +134,7 @@ This document describes the full layered architecture of BubblyVM — how each c
 8. User clicks tile → DBus → App VM Manager → new app VM boots → window appears
 ```
 
-Total time from power-on to usable desktop: **~2–3 seconds** on SSD hardware.
+The goal is a usable desktop in a few seconds. This has not been measured on a real PC.
 
 ---
 
@@ -129,4 +165,3 @@ User clicks tile
 - [Hardware Requirements](hardware-requirements.md)
 - [Security Model](security-model.md)
 - [GPU & Graphics Handling](gpu-passthrough.md)
-- [Performance](performance.md)

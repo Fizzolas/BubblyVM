@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "Stopping BubblyVM. Open apps are being erased."
+killall -q qemu-system-x86_64
+sync

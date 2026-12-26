@@ -1,0 +1,11 @@
+{
+  "id": "notes",
+  "name": "Notes",
+  "description": "Write and edit text",
+  "base-image": "text-apps",
+  "command": "nano",
+  "color": "blue",
+  "memory-mb": 160,
+  "vcpus": 1,
+  "network": "none"
+}
